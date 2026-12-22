@@ -1,0 +1,14 @@
+[
+  {
+    "relation": [
+      "delegate_permission/common.handle_all_urls"
+    ],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.bahiaradio.online",
+      "sha256_cert_fingerprints": [
+        "9B:B8:96:81:A5:E1:D7:59:79:C7:B2:19:9C:A7:88:AE:6B:55:D6:BC:0F:66:A9:22:33:C8:14:74:7F:97:70:84"
+      ]
+    }
+  }
+]
