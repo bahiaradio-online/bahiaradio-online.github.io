@@ -8,16 +8,16 @@
   box-sizing: border-box;
 }
 body {
-  --paper: #eff4ff;
+  --paper: #f6f9ff;
   --ink: #101d37;
   --panel: #fcfdff;
   --muted: #495b78;
   --blue: var(--tone-35, #164acb);
   --onblue: white;
   --surface: var(--tone-90, #d8e6ff);
-  --green: #d5f790;
-  --lime: #d5f790;
-  --ongreen: #1c3000;
+  --green: #ffe3aa;
+  --lime: #ffc453;
+  --ongreen: #412a00;
   --navy: #0b2872;
   --line: #3759951a;
   --pale: #e4ebfc;
@@ -53,8 +53,8 @@ body:is(.dark, .focus) {
   --pale: #192741;
   --line: #c6d9ff24;
   --navy: #e7f0ff;
-  --green: #344d15;
-  --ongreen: #d5f790;
+  --green: #503810;
+  --ongreen: #ffda92;
 }
 [hidden],
 #status-line:empty,
@@ -166,12 +166,8 @@ footer {
   letter-spacing: -1.45px;
 }
 .brand img {
-  width: 40px;
-  filter: brightness(0) saturate(100%) invert(21%) sepia(98%) saturate(3157%)
-    hue-rotate(221deg);
-}
-.dark .brand img {
-  filter: brightness(0) invert(1);
+  width: 46px;
+  height: auto;
 }
 nav {
   gap: 4px;
@@ -232,10 +228,10 @@ md-filled-tonal-icon-button:active {
 }
 #radio {
   display: grid;
-  grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   align-items: center;
-  gap: clamp(30px, 5.4vw, 82px);
-  margin-block: clamp(24px, 5svh, 68px) 36px;
+  gap: clamp(30px, 6.7vw, 105px);
+  margin-block: clamp(24px, 5svh, 68px) clamp(42px, 5vw, 78px);
   scroll-margin-top: 130px;
 }
 .stage {
@@ -244,55 +240,25 @@ md-filled-tonal-icon-button:active {
   display: flex;
   align-items: center;
   justify-content: center;
-  aspect-ratio: 1.19;
-  border-radius: clamp(36px, 4vw, 60px);
-  background: linear-gradient(135deg, #2056dc, #072879);
+  aspect-ratio: 1.08;
+  border-radius: clamp(36px, 3.6vw, 55px);
+  box-shadow: 0 18px 45px -24px #041c6099;
   overflow: hidden;
-}
-.waves {
-  position: absolute;
-  z-index: -1;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  stroke: #90c4ff99;
-  fill: none;
-  stroke-width: 2.2;
-}
-.is-playing .waves {
-  animation: swell 4s ease-in-out infinite alternate;
-}
-.stage:before,
-.stage:after {
-  content: "";
-  position: absolute;
-  background: var(--lime);
-  border-radius: 50%;
-  width: 2.25%;
-  aspect-ratio: 1;
-  left: 13%;
-  top: 18%;
-}
-.stage:after {
-  width: 1.5%;
-  left: 85%;
-  top: 77%;
+  background: var(--surface);
 }
 .deck {
-  position: relative;
-  aspect-ratio: 1;
-  height: 83%;
-  margin-bottom: 3%;
+  position: absolute;
+  inset: 0;
   touch-action: pan-y;
   user-select: none;
 }
 .cover {
   position: absolute;
   inset: 0;
-  background: var(--lime);
-  clip-path: var(--cookie);
+  width: 100%;
+  height: 100%;
   opacity: 0;
-  transform: scale(0.68) rotate(-12deg);
+  transform: scale(1.09);
   transition:
     transform 0.55s var(--bounce),
     opacity 0.25s;
@@ -306,23 +272,21 @@ md-filled-tonal-icon-button:active {
 }
 .cover img {
   position: absolute;
-  inset: 2%;
-  width: 96%;
-  height: 96%;
+  inset: 0;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
-  clip-path: var(--cookie);
   pointer-events: none;
 }
 .deck:has(:focus-visible) {
-  border-radius: 50%;
-  outline: 3px solid white;
-  outline-offset: 5px;
+  border-radius: inherit;
+  outline: 4px solid white;
+  outline-offset: -7px;
 }
 .expand {
   position: absolute;
-  bottom: 8%;
-  left: 50%;
-  translate: -50% 0;
+  top: 4.5%;
+  right: 4.5%;
   display: grid;
   place-items: center;
   background: #05112caa;
@@ -337,7 +301,8 @@ md-filled-tonal-icon-button:active {
 .step {
   position: absolute;
   z-index: 2;
-  --md-filled-tonal-icon-button-container-color: #0e317d;
+  --md-filled-tonal-icon-button-container-color: #05112caa;
+  backdrop-filter: blur(14px);
   --md-filled-tonal-icon-button-icon-color: white;
   --md-filled-tonal-icon-button-hover-icon-color: white;
   --md-filled-tonal-icon-button-focus-icon-color: white;
@@ -351,6 +316,11 @@ md-filled-tonal-icon-button:active {
   right: 4%;
 }
 .dots {
+  pointer-events: none;
+  z-index: 2;
+  background: #05112caa;
+  border-radius: 30px;
+  padding: 9px 13px;
   position: absolute;
   bottom: 4.5%;
   display: flex;
@@ -452,14 +422,14 @@ details[open] summary .icon {
   justify-content: center;
 }
 .song {
-  margin-top: 20px;
+  margin-top: 30px;
   overflow-wrap: anywhere;
 }
 h1 {
-  font-size: clamp(44px, 5.1vw, 76px);
+  font-size: clamp(44px, 4.65vw, 70px);
   line-height: 1.02;
   font-weight: 790;
-  letter-spacing: -0.063em;
+  letter-spacing: -0.054em;
   text-wrap: balance;
 }
 h1.long {
@@ -473,7 +443,7 @@ h1.long {
 }
 #waveform-bars {
   width: 100%;
-  margin-top: 30px;
+  margin-top: 38px;
   height: 24px;
   position: relative;
   display: flex;
@@ -514,7 +484,7 @@ h1.long {
 }
 .controls {
   gap: clamp(8px, 1.6vw, 24px);
-  margin-top: 28px;
+  margin-top: 38px;
   justify-content: space-between;
   max-width: 500px;
 }
@@ -634,7 +604,7 @@ md-circular-progress {
 }
 .actions {
   display: grid;
-  gap: 16px;
+  gap: 24px;
   grid-template-columns: repeat(3, minmax(0, 1fr));
 }
 .feature {
@@ -1038,9 +1008,7 @@ dialog .track {
   .stage {
     aspect-ratio: 1.05;
   }
-  .deck {
-    height: 73%;
-  }
+
   #previous-art {
     left: 1%;
   }
@@ -1057,10 +1025,10 @@ dialog .track {
 @media (max-width: 760px) {
   .shell,
   #radio {
-    width: min(calc(100% - 32px), 560px);
+    width: min(calc(100% - 40px), 510px);
   }
   header {
-    height: 70px;
+    height: 90px;
     display: flex;
     justify-content: space-between;
   }
@@ -1070,7 +1038,7 @@ dialog .track {
     letter-spacing: -1px;
   }
   .brand img {
-    width: 34px;
+    width: 39px;
   }
   .tools {
     gap: 7px;
@@ -1132,17 +1100,27 @@ dialog .track {
   }
   #radio {
     grid-template-columns: minmax(0, 1fr);
-    margin-block: 0 18px;
-    gap: 12px;
+    margin-block: 0 34px;
+    gap: 26px;
   }
   .stage {
-    aspect-ratio: 1.29;
+    aspect-ratio: 1.12;
+    width: 100%;
     border-radius: clamp(28px, 9vw, 44px);
     max-height: 390px;
   }
-  .deck {
-    height: 81%;
-    margin-bottom: 4%;
+  .line {
+    margin-inline: auto;
+  }
+  .sources {
+    left: 50%;
+    translate: -50% 0;
+  }
+  .song {
+    text-align: center;
+  }
+  .expand {
+    width: 42px;
   }
   .dots i {
     width: 6px;
@@ -1176,7 +1154,7 @@ dialog .track {
     height: 19px;
   }
   .song {
-    margin-top: 10px;
+    margin-top: 18px;
   }
   h1 {
     font-size: clamp(27px, 8.4vw, 44px);
@@ -1188,13 +1166,13 @@ dialog .track {
   }
   .song p {
     font-size: 18px;
-    margin-top: 5px;
+    margin-top: 8px;
   }
   #waveform-bars {
-    margin-top: 16px;
+    margin-top: 24px;
   }
   .controls {
-    margin: 14px auto 0;
+    margin: 23px auto 0;
     max-width: none;
     gap: clamp(5px, 3vw, 20px);
   }
@@ -1208,19 +1186,19 @@ dialog .track {
     width: 23px;
   }
   #play-btn {
-    --md-filled-button-container-height: 68px;
-    height: 68px;
+    --md-filled-button-container-height: 76px;
+    height: 76px;
     max-width: 110px;
   }
   .actions {
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    gap: 14px;
   }
   .feature {
-    min-height: 96px;
+    min-height: 116px;
     border-radius: 24px;
-    padding: 14px;
-    gap: 10px;
+    padding: 16px;
+    gap: 16px;
   }
   .feature span {
     width: 32px;

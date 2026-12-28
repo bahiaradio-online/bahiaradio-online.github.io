@@ -5,15 +5,15 @@
 <title>Bahía Radio Online · Banner 1200 × 630</title>
 <style>
 @font-face{font-family:DM;src:url(dm-sans.ttf);font-weight:100 1000}
-body{height:630px;box-sizing:border-box;background:linear-gradient(125deg,#0a2778,#1649ce 64%,#215eef);font-family:DM;color:white;margin:0;padding:68px 72px;overflow:hidden}
+body{height:630px;box-sizing:border-box;background:linear-gradient(125deg,#061a4b,#0b379c 64%,#154fcf);font-family:DM;color:white;margin:0;padding:68px 72px;overflow:hidden}
 header{display:flex;align-items:center;gap:34px}
-header img{width:90px;filter:brightness(0) invert(1)}
-.live{background:#d5f790;color:#102802;font-weight:800;letter-spacing:-1px;font-size:31px;border-radius:42px;display:flex;align-items:center;gap:15px;padding:10px 26px}
+header img{width:90px;border:4px solid white;border-radius:34px}
+.live{background:#ffbf3d;color:#102802;font-weight:800;letter-spacing:-1px;font-size:31px;border-radius:42px;display:flex;align-items:center;gap:15px;padding:10px 26px}
 .live b{width:17px;height:17px;border-radius:50%;background:currentColor}
 h1{font-size:108px;letter-spacing:-7px;line-height:.99;margin:47px 0 50px -4px;font-weight:790}
 footer{display:flex;align-items:center;gap:24px;font-size:41px;letter-spacing:-1.8px;font-weight:580}
-footer b{background:#d5f790;display:grid;place-items:center;width:105px;height:74px;border-radius:48px}
-figure{position:absolute;top:67px;right:48px;width:496px;height:496px;margin:0;background:#d5f790;display:grid;place-items:center}
+footer b{background:#ffbf3d;display:grid;place-items:center;width:105px;height:74px;border-radius:48px}
+figure{position:absolute;top:67px;right:48px;width:496px;height:496px;margin:0;background:#ffbf3d;display:grid;place-items:center}
 figure,figure img{clip-path:var(--cookie)}
 figure img{width:96%;height:96%;object-fit:cover}
 #waves{position:absolute;right:0;top:0;z-index:-1}
@@ -23,7 +23,7 @@ figure img{width:96%;height:96%;object-fit:cover}
 <header><img src="bahia-logo.svg"><div class="live"><b></b>En vivo</div></header>
 <h1>Bahía Radio<br>Online</h1>
 <footer><b><svg viewBox="0 0 36 36" width="42" height="42"><path d="M10 6Q10 3 13 5L31 16Q34 18 31 20L13 31Q10 33 10 30Z" fill="#0c297d"/></svg></b>Siempre contigo</footer>
-<figure><img src="cover0.webp"></figure>
+<figure><img src="pacifico.webp"></figure>
 <script>
 const mask = Array.from({length: 576}, (_, i) => {
   const t = Math.PI * i / 288;
@@ -31,5 +31,5 @@ const mask = Array.from({length: 576}, (_, i) => {
   return (50 + r * Math.cos(t)) + "% " + (50 + r * Math.sin(t)) + "%";
 });
 document.body.style.setProperty("--cookie", "polygon(" + mask.join(",") + ")");
-document.querySelector('#waves').innerHTML=Array.from({length:13},(_,i)=>'<path d="M470 '+(700+i*13)+' Q550 '+(255+i*29)+' 824 '+(344+i*11)+' T1280 '+(110+i*15)+'"/>').join('') + '<g fill="#d5f790" stroke="none"><circle cx="658" cy="128" r="11"/><circle cx="1122" cy="524" r="8"/></g>';
+document.querySelector('#waves').innerHTML=Array.from({length:13},(_,i)=>'<path d="M470 '+(700+i*13)+' Q550 '+(255+i*29)+' 824 '+(344+i*11)+' T1280 '+(110+i*15)+'"/>').join('') + '<g fill="#ffbf3d" stroke="none"><circle cx="658" cy="128" r="11"/><circle cx="1122" cy="524" r="8"/></g>';
 </script>

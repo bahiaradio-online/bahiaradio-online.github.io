@@ -10,7 +10,7 @@ const STATION = {
   facebookUrl: "https://www.facebook.com/share/1CArSK2yKb/",
   githubReleaseApi: "https://api.github.com/repos/bahiaradio-online/bahia-radio-online/releases/latest",
   githubReleasesUrl: "https://github.com/bahiaradio-online/bahia-radio-online/releases/latest",
-  smartLiveUrl: "https://bahiaradio-online.github.io/envivo/?v=200",
+  smartLiveUrl: "https://bahiaradio-online.github.io/envivo/?v=210",
   packageName: "com.bahiaradio.online",
 };
 
@@ -39,8 +39,8 @@ const assets = new URL(".", document.currentScript.src).href;
 const icon = name => `<svg class="icon" aria-hidden="true"><use href="${assets}icons.svg#${name}"/></svg>`;
 const requestPage = document.body.dataset.route === "pedir";
 
-const covers = ["cover0", "cover2", "cover3", "gear3", "cover1"];
-const coverLabels = ["Frecuencia", "Marea", "Velocidad", "Concierto", "Eclipse"];
+const covers = ["pacifico", "cover2", "cover3", "gear3", "cover1", "cover0"];
+const coverLabels = ["Pacífico", "Marea", "Velocidad", "Concierto", "Eclipse", "Frecuencia"];
 const catalogUrl = query => STATION.requestUrl + (query ? "?busca=" + encodeURIComponent(query) : "");
 
 // Parametric scallop matching the 12-sided expressive cover mask on Android.
@@ -50,15 +50,13 @@ const cookie = Array.from({length: 288}, (_, i) => {
   return (50 + r * Math.cos(t)).toFixed(2) + "% " + (50 + r * Math.sin(t)).toFixed(2) + "%";
 });
 document.body.style.setProperty("--cookie", "polygon(" + cookie.join(",") + ")");
-const waves = Array.from({length: 10}, (_, i) =>
-  `<path d="M-50 ${140 + i * 16} Q80 ${380 + i * 6} 258 ${212 + i * 6} T710 ${180 + i * 11}"/>`
-).join("");
+
 
 document.body.insertAdjacentHTML("afterbegin", `
   <a class="skip" href="#radio">Ir al reproductor</a>
   <div id="live-announcer" class="sr" aria-live="polite"></div>
   <header class="shell">
-    <a class="brand" href="#radio"><img src="${assets}bahia-logo.svg" alt="">Bahía Radio</a>
+    <a class="brand" href="#radio"><img src="${assets}bahia-logo.svg?v=210" alt="">Bahía Radio</a>
     <nav aria-label="Secciones">
       <a href="#radio" aria-current="page">${icon("radio")} En vivo</a>
       <button data-panel="history">${icon("history")} Historial</button>
@@ -74,7 +72,6 @@ document.body.insertAdjacentHTML("afterbegin", `
   <main>
     <section id="radio" aria-label="Reproductor en vivo">
       <div class="stage">
-        <svg class="waves" viewBox="0 0 620 440" preserveAspectRatio="none" aria-hidden="true">${waves}</svg>
         <div class="dots" aria-hidden="true">${covers.map(() => "<i></i>").join("")}</div>
         <md-filled-tonal-icon-button class="step round" id="previous-art" aria-label="Portada anterior">${icon("arrow-left")}</md-filled-tonal-icon-button>
         <div class="deck" role="group" aria-label="Portadas de la radio">
@@ -182,7 +179,7 @@ try {
 function selectCover(index) {
   chosen = (index + covers.length) % covers.length;
   document.querySelectorAll(".cover").forEach((button, i) => {
-    const slot = (i - chosen + 7) % 5 - 2;
+    const slot = (i - chosen + covers.length) % covers.length;
     button.dataset.slot = slot;
     button.inert = slot !== 0;
     document.querySelectorAll(".dots i")[i].classList.toggle("selected", slot === 0);
