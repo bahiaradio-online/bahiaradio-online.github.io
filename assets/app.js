@@ -10,7 +10,7 @@ const STATION = {
   facebookUrl: "https://www.facebook.com/share/1CArSK2yKb/",
   githubReleaseApi: "https://api.github.com/repos/bahiaradio-online/bahia-radio-online/releases/latest",
   githubReleasesUrl: "https://github.com/bahiaradio-online/bahia-radio-online/releases/latest",
-  smartLiveUrl: "https://bahiaradio-online.github.io/envivo/?v=160",
+  smartLiveUrl: "https://bahiaradio-online.github.io/envivo/?v=200",
   packageName: "com.bahiaradio.online",
 };
 
@@ -43,6 +43,17 @@ const covers = ["cover0", "cover2", "cover3", "gear3", "cover1"];
 const coverLabels = ["Frecuencia", "Marea", "Velocidad", "Concierto", "Eclipse"];
 const catalogUrl = query => STATION.requestUrl + (query ? "?busca=" + encodeURIComponent(query) : "");
 
+// Parametric scallop matching the 12-sided expressive cover mask on Android.
+const cookie = Array.from({length: 288}, (_, i) => {
+  const t = Math.PI * i / 144;
+  const r = 48.45 + 1.55 * Math.cos(12 * t);
+  return (50 + r * Math.cos(t)).toFixed(2) + "% " + (50 + r * Math.sin(t)).toFixed(2) + "%";
+});
+document.body.style.setProperty("--cookie", "polygon(" + cookie.join(",") + ")");
+const waves = Array.from({length: 10}, (_, i) =>
+  `<path d="M-50 ${140 + i * 16} Q80 ${380 + i * 6} 258 ${212 + i * 6} T710 ${180 + i * 11}"/>`
+).join("");
+
 document.body.insertAdjacentHTML("afterbegin", `
   <a class="skip" href="#radio">Ir al reproductor</a>
   <div id="live-announcer" class="sr" aria-live="polite"></div>
@@ -56,26 +67,28 @@ document.body.insertAdjacentHTML("afterbegin", `
       <button class="agenda" data-panel="schedule">${icon("calendar-days")} Agenda</button>
     </nav>
     <div class="tools">
-      <button class="round" id="theme" aria-label="Cambiar tema">${icon("moon")}</button>
+      <md-filled-tonal-icon-button class="round" id="theme" aria-label="Cambiar tema">${icon("moon")}</md-filled-tonal-icon-button>
       <a class="primary" id="apk-download-top" aria-label="Descargar app Android" href="${STATION.githubReleasesUrl}">${icon("download")} <span>Descargar app</span></a>
     </div>
   </header>
   <main>
     <section id="radio" aria-label="Reproductor en vivo">
       <div class="stage">
-        <button class="step round" id="previous-art" aria-label="Portada anterior">${icon("arrow-left")}</button>
+        <svg class="waves" viewBox="0 0 620 440" preserveAspectRatio="none" aria-hidden="true">${waves}</svg>
+        <div class="dots" aria-hidden="true">${covers.map(() => "<i></i>").join("")}</div>
+        <md-filled-tonal-icon-button class="step round" id="previous-art" aria-label="Portada anterior">${icon("arrow-left")}</md-filled-tonal-icon-button>
         <div class="deck" role="group" aria-label="Portadas de la radio">
-          ${covers.map((name, i) => `<button class="cover" data-art="${i}">
+          ${covers.map((name, i) => `<button class="cover" data-art="${i}" aria-label="Portada">
             <img draggable="false" src="${assets}${name}.webp" alt="">
             ${i === 3 ? '<img id="artwork-img" hidden alt="">' : ""}
             <span class="expand">${icon("maximize-2")}</span>
           </button>`).join("")}
         </div>
-        <button class="step round" id="next-art" aria-label="Portada siguiente">${icon("arrow-right")}</button>
+        <md-filled-tonal-icon-button class="step round" id="next-art" aria-label="Portada siguiente">${icon("arrow-right")}</md-filled-tonal-icon-button>
       </div>
       <div class="player">
         <div class="line">
-          <span class="live" id="live-chip-text">En vivo</span>
+          <span class="live">${icon("radio")}<span id="live-chip-text">En vivo</span></span>
           <details id="quality">
             <summary><span id="source">Directo HD</span>${icon("chevron-down")}</summary>
             <div class="sources">
@@ -96,12 +109,12 @@ document.body.insertAdjacentHTML("afterbegin", `
         <div id="waveform-bars" aria-hidden="true"></div>
         <div class="times" hidden><span id="time-elapsed"></span><span id="time-duration"></span></div>
         <div class="controls">
-          <button class="round" id="share-btn" aria-label="Compartir" title="Compartir">${icon("share-2")}</button>
-          <button class="round heart" id="save" aria-label="Guardar en favoritas">${icon("heart")}</button>
-          <button id="play-btn" aria-label="Reproducir"><span id="play-icon"></span></button>
-          <button class="round" id="timer-btn" data-panel="timer" aria-label="Temporizador" title="Temporizador">${icon("timer")}</button>
+          <md-filled-tonal-icon-button class="round" id="share-btn" aria-label="Compartir" title="Compartir">${icon("share-2")}</md-filled-tonal-icon-button>
+          <md-filled-tonal-icon-button class="round heart" id="save" toggle aria-label="Guardar en favoritas">${icon("heart")}</md-filled-tonal-icon-button>
+          <md-filled-button id="play-btn" aria-label="Reproducir"><span id="play-icon"></span></md-filled-button>
+          <md-filled-tonal-icon-button class="round" id="timer-btn" data-panel="timer" aria-label="Temporizador" title="Temporizador">${icon("timer")}</md-filled-tonal-icon-button>
           <div class="volume">
-            <button class="round" id="mute-btn" aria-label="Silenciar"><span id="mute-icon"></span></button>
+            <md-filled-tonal-icon-button class="round" id="mute-btn" aria-label="Silenciar"><span id="mute-icon"></span></md-filled-tonal-icon-button>
             <div class="slider"><input id="volume-slider" type="range" aria-label="Volumen" min="0" max="1" step=".01" value=".9"></div>
           </div>
         </div>
@@ -112,13 +125,13 @@ document.body.insertAdjacentHTML("afterbegin", `
     </section>
     <div class="actions shell">
       <button class="feature" data-panel="request">
-        <img src="${assets}gear0.webp" alt="">${icon("arrow-up-right")}<strong>Pide tu canción</strong>
+        <md-ripple></md-ripple><span>${icon("music-2")}</span>${icon("arrow-up-right")}<strong>Pide tu canción</strong>
       </button>
       <a class="feature" id="whatsapp-btn" href="${STATION.whatsappBase}" target="_blank" rel="noopener">
-        <img src="${assets}gear1.webp" alt="">${icon("arrow-up-right")}<strong>Envía un saludo</strong>
+        <md-ripple></md-ripple><span>${icon("mic")}</span>${icon("arrow-up-right")}<strong>Envía un saludo</strong>
       </a>
       <button class="feature" data-panel="schedule">
-        <img src="${assets}gear2.webp" alt="">${icon("arrow-up-right")}<strong>Programación</strong>
+        <md-ripple></md-ripple><span>${icon("calendar-days")}</span>${icon("arrow-up-right")}<strong>Programación</strong>
       </button>
     </div>
     <a id="open-app-btn" class="primary" hidden>Abrir en la app</a>
@@ -171,6 +184,13 @@ function selectCover(index) {
   document.querySelectorAll(".cover").forEach((button, i) => {
     const slot = (i - chosen + 7) % 5 - 2;
     button.dataset.slot = slot;
+    button.inert = slot !== 0;
+    document.querySelectorAll(".dots i")[i].classList.toggle("selected", slot === 0);
+    if (slot === 0) {
+      const image = button.querySelector("img");
+      const tint = () => { if (chosen === i) window.bahiaPalette?.(image); };
+      if (image.complete) tint(); else image.onload = tint;
+    }
     const expanded = slot === 0 && document.body.classList.contains("focus");
     button.setAttribute("aria-label", expanded ? "Minimizar reproductor" : slot === 0 ? "Ampliar reproductor" : "Portada " + coverLabels[i]);
     button.querySelector(".expand").innerHTML = icon(expanded ? "minimize-2" : "maximize-2");
@@ -264,7 +284,8 @@ function updateList(name, track, remove = false) {
 
 function setHeart(button, track) {
   const saved = lists.favorites.some(t => matches(t, track));
-  button.setAttribute("aria-pressed", saved);
+  if (button.id === "save") button.selected = saved;
+  else button.setAttribute("aria-pressed", saved);
   button.setAttribute("aria-label", saved ? "Quitar de favoritas" : "Guardar en favoritas");
   button.onclick = () => {
     updateList("favorites", track, saved);
@@ -356,7 +377,10 @@ function setupPanels() {
       sources.open = false;
     }
   });
-  el.artworkImg.onload = () => { el.artworkImg.hidden = !state.metadata.artworkUrl; };
+  el.artworkImg.onload = () => {
+    el.artworkImg.hidden = !state.metadata.artworkUrl;
+    if (chosen === 3 && !el.artworkImg.hidden) window.bahiaPalette?.(el.artworkImg);
+  };
   el.artworkImg.onerror = () => {
     el.artworkImg.hidden = true;
   };
@@ -368,7 +392,7 @@ function setTheme(dark) {
   document.body.classList.toggle("dark", dark);
   $("theme").innerHTML = icon(dark ? "sun" : "moon");
   $("theme").setAttribute("aria-label", dark ? "Usar tema claro" : "Usar tema oscuro");
-  document.querySelector('meta[name="theme-color"]').content = dark ? "#101216" : "#f5f7fa";
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#0b1220" : "#edf3ff";
 }
 const systemTheme = matchMedia("(prefers-color-scheme: dark)");
 function applyTheme() {
@@ -384,10 +408,6 @@ $("theme").onclick = () => {
   try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch {}
 };
 
-const WAVEFORM_HEIGHTS = Array.from({ length: 96 }, (_, i) => {
-  const envelope = Math.sin(Math.PI * i / 95) ** 0.55;
-  return 9 + envelope * (16 + 38 * Math.sin(i * 0.242) ** 2 + 35 * Math.cos(i * 2.25) ** 4);
-});
 let streamAttempt = 0;
 let retryCount = 0;
 
@@ -525,14 +545,7 @@ function formatClock(totalSeconds) {
 
 function buildWaveform() {
   if (!el.waveformBars) return;
-  el.waveformBars.innerHTML = "";
-  WAVEFORM_HEIGHTS.forEach((pct, idx) => {
-    const bar = document.createElement("span");
-    bar.className = "wave-bar";
-    bar.style.height = `${pct}%`;
-    bar.style.animationDelay = `${-(idx % 17) * 0.17}s`;
-    el.waveformBars.appendChild(bar);
-  });
+  el.waveformBars.innerHTML = '<span class="wave"></span>';
 }
 
 function updateWaveformProgress() {
@@ -549,17 +562,7 @@ function updateWaveformProgress() {
     if (el.timeDuration) el.timeDuration.textContent = formatClock(duration);
   }
 
-  el.waveformBars.classList.toggle("timed", duration > 0);
-  if (!duration) return;
-  const bars = el.waveformBars.children;
-  const count = bars.length;
-  for (let i = 0; i < count; i++) {
-    const frac = i / Math.max(1, count - 1);
-    const bar = bars[i];
-    const isPlayhead = ratio !== null && Math.abs(frac - ratio) < 0.006;
-    bar.classList.toggle("is-playhead", isPlayhead);
-    bar.classList.toggle("is-elapsed", ratio !== null && frac <= ratio);
-  }
+  el.waveformBars.style.setProperty("--played", (ratio ?? 1) * 100 + "%");
 }
 
 function setStatus(message, isError = false) {
@@ -573,14 +576,14 @@ function updatePlayButtonUi() {
   if (!el.playBtn || !el.playIcon) return;
 
   const active = state.isPlaying || state.isBuffering;
-  el.playBtn.setAttribute("aria-pressed", String(state.isPlaying));
+  el.playBtn.dataset.playing = String(state.isPlaying);
   el.playBtn.setAttribute(
     "aria-label",
     active ? "Pausar transmisión en vivo" : "Reproducir Bahía Radio Online"
   );
 
   if (state.isBuffering) {
-    el.playIcon.innerHTML = `<span class="spinner" aria-hidden="true"></span>`;
+    el.playIcon.innerHTML = `<md-circular-progress indeterminate aria-label="Conectando"></md-circular-progress>`;
   } else if (state.isPlaying) {
     el.playIcon.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><rect x="6" y="5" width="4" height="14" rx="1.5"/><rect x="14" y="5" width="4" height="14" rx="1.5"/></svg>`;
   } else {
@@ -1054,7 +1057,7 @@ function bindEvents() {
     if (
       e.code === "Space" && !dialog.open &&
       document.activeElement &&
-      !["INPUT", "TEXTAREA", "BUTTON", "A", "SUMMARY"].includes(document.activeElement.tagName)
+      !["INPUT", "TEXTAREA", "BUTTON", "A", "SUMMARY", "MD-FILLED-BUTTON", "MD-FILLED-TONAL-ICON-BUTTON"].includes(document.activeElement.tagName)
     ) {
       e.preventDefault();
       togglePlay();
