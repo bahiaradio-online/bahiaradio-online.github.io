@@ -189,9 +189,20 @@ nav [aria-current] {
   background: var(--surface);
   color: var(--navy);
 }
-nav .add,
-nav .agenda {
-  display: none;
+nav .add {
+  border-radius: 16px;
+  width: 48px;
+  padding: 0;
+}
+nav > * {
+  padding-inline: 14px;
+}
+nav .add .icon {
+  width: 25px;
+  height: 25px;
+}
+nav .add:active {
+  border-radius: 50%;
 }
 .tools {
   justify-self: end;
@@ -1004,7 +1015,7 @@ dialog .track {
     padding: 20px;
   }
 }
-@media (max-width: 940px) {
+@media (max-width: 1000px) {
   #apk-download-top span {
     display: none;
   }
@@ -1069,7 +1080,6 @@ dialog .track {
     gap: 0;
   }
   nav > *,
-  nav .agenda,
   nav .add {
     display: flex;
     flex-direction: column;
@@ -1116,8 +1126,42 @@ dialog .track {
     border-radius: clamp(28px, 9vw, 44px);
     max-height: 390px;
   }
-  .line {
-    margin-inline: auto;
+  .line { margin-inline: auto; }
+  body:not(.focus) #radio {
+    position: relative;
+    gap: 22px;
+    margin-bottom: 26px;
+  }
+  body:not(.focus) .player { animation: none; }
+  body:not(.focus) .line {
+    position: absolute;
+    inset: 14px 14px auto;
+    margin: 0;
+    width: auto;
+    gap: 0;
+    pointer-events: none;
+  }
+  body:not(.focus) .line :is(.live,summary) {
+    height: 44px;
+    background: #07132bd9;
+    color: white;
+    font-size: 13px;
+    font-weight: 650;
+  }
+  body:not(.focus) .line .live {
+    border-radius: 26px 0 0 26px;
+    padding: 0 0 0 13px;
+  }
+  body:not(.focus) .line .live .icon { color: var(--lime); }
+  body:not(.focus) .line summary {
+    padding-left: 7px;
+    border-radius: 0 26px 26px 0;
+  }
+  body:not(.focus) #quality { pointer-events: auto; }
+  body:not(.focus) .line summary::before { content: ""; width: 1px; height: 14px; background: #ffffff70; }
+  body:not(.focus) .song { margin-top: 0; }
+  @media (max-width: 380px) {
+    body:not(.focus) #live-chip-text { position: absolute; clip-path: inset(50%); }
   }
   .sources {
     left: 50%;
@@ -1199,29 +1243,26 @@ dialog .track {
     max-width: 110px;
   }
   .actions {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
+    grid-template-columns: 1.2fr 1fr 1fr;
+    gap: 5px;
   }
-  .feature {
-    min-height: 116px;
-    border-radius: 24px;
-    padding: 16px;
-    gap: 16px;
+  .feature, .feature[data-panel="schedule"] {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 70px;
+    padding: 10px 2px;
+    border-radius: 8px;
+    gap: 6px;
+    text-align: center;
   }
-  .feature span {
-    width: 32px;
-    height: 32px;
-  }
-  .feature .icon {
-    width: 20px;
-    height: 20px;
-  }
-  .feature strong {
-    font-size: clamp(15px, 4.1vw, 21px);
-  }
-  .feature[data-panel="schedule"] {
-    display: none;
-  }
+  .feature:first-child { border-radius: 26px 8px 8px 26px; }
+  .feature:last-child { border-radius: 8px 26px 26px 8px; }
+  .feature > .icon { display: none; }
+  .actions .feature:nth-child(n) span { display: contents; color: inherit; }
+  .feature .icon { width: 22px; height: 22px; }
+  .feature strong { font-size: clamp(12px, 3.3vw, 15px); letter-spacing: -.02em; }
   footer {
     padding: clamp(56px, 10svh, 145px) 0
       calc(105px + env(safe-area-inset-bottom));
@@ -1260,15 +1301,87 @@ dialog .track {
     gap: 2px;
     padding: 6px 4px;
   }
-  .feature {
-    padding: 11px;
-  }
-  .feature strong {
-    font-size: 14px;
-  }
+  .feature strong { font-size: 11px; }
   .brand {
     font-size: 20px;
   }
+}
+.segments, .stations, .sleeves {
+  display: grid;
+  gap: 4px;
+  margin: 0 0 18px;
+}
+.segments {
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+}
+.segments button, .stations > * {
+  background: var(--pale);
+  color: var(--navy);
+  border-radius: 7px;
+  min-height: 48px;
+  padding: 10px 6px;
+  font-weight: 700;
+  font-size: 14px;
+  transition: background .22s, border-radius .32s var(--bounce), transform .32s var(--bounce);
+}
+.segments button:first-child { border-radius: 28px 7px 7px 28px; }
+.segments button:last-child { border-radius: 7px 28px 28px 7px; }
+.segments button[aria-pressed="true"] {
+  border-radius: 30px;
+  color: var(--onblue);
+  background: var(--blue);
+}
+.segments button:active, .stations > *:active { transform: scale(.94); }
+.stations > * {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  font-size: 16px;
+  text-align: left;
+  padding: 18px;
+}
+.stations > :first-child { border-radius: 24px 24px 7px 7px; }
+.stations > :last-child { border-radius: 7px 7px 24px 24px; }
+.stations b { margin-left: auto; }
+.stations .icon { width: 22px; height: 22px; }
+#quick > :first-child { background: var(--blue); color: var(--onblue); }
+#quick > :nth-child(2) { background: var(--green); color: var(--ongreen); }
+#home p { color: var(--muted); font-size: 14px; }
+#home h3 { font-size: 16px; margin: 12px 0; }
+.sleeves { grid-template-columns: repeat(6, minmax(0,1fr)); gap: 7px; }
+.sleeves button { position: relative; min-width: 0; aspect-ratio: 1; padding: 0; }
+.sleeves img { width: 100%; height: 100%; object-fit: cover; border-radius: 22%; }
+.sleeves span {
+  display: none;
+  position: absolute;
+  inset: 0;
+  background: #09182b66;
+  border-radius: 50%;
+  place-items: center;
+  color: white;
+  outline: 3px solid var(--blue);
+}
+.sleeves [aria-pressed=true] span { display: grid; }
+.sleeves [aria-pressed=true] img { border-radius: 50%; }
+.artist { margin-block: 8px; }
+.artist summary { min-height: 52px; height: auto; padding: 12px 18px; overflow-wrap: anywhere; }
+.artist summary::after { content: "+"; margin-left: auto; font-size: 20px; }
+.artist[open] summary::after { content: "−"; }
+.artist a { display: block; padding: 14px 18px; color: var(--blue); overflow-wrap: anywhere; }
+@media (max-width: 444px) {
+  .sleeves { grid-template-columns: repeat(3, 1fr); gap: 10px; }
+}
+@media (min-width: 761px) and (max-width: 1100px) {
+  header { grid-template-columns: auto 1fr auto; }
+  nav { justify-self: center; }
+  nav > * { padding-inline: 10px; font-size: 14px; }
+  nav > :not(.add) .icon {display: none;}
+  nav .add { padding: 0; width: 44px; height: 44px; }
+  .brand { font-size: 20px; }
+}
+@media (max-width: 360px) {
+  .segments button { font-size: 13px; padding-inline: 2px; }
 }
 @media (prefers-reduced-motion: reduce) {
   *,

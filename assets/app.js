@@ -59,10 +59,10 @@ document.body.insertAdjacentHTML("afterbegin", `
     <a class="brand" href="#radio"><img src="${assets}bahia-logo.svg?v=210" alt="">Bahía Radio</a>
     <nav aria-label="Secciones">
       <a href="#radio" aria-current="page">${icon("radio")} En vivo</a>
-      <button data-panel="history">${icon("history")} Historial</button>
-      <button class="add" data-panel="request" aria-label="Pedir canción">${icon("plus")}</button>
-      <button data-panel="favorites">${icon("heart")} Favoritas</button>
-      <button class="agenda" data-panel="schedule">${icon("calendar-days")} Agenda</button>
+      <button data-panel="history">${icon("history")} Explorar</button>
+      <button class="add" data-panel="quick" aria-label="Acciones rápidas">${icon("plus")}</button>
+      <button data-panel="favorites">${icon("list-music")} Biblioteca</button>
+      <button data-panel="home">${icon("settings-2")} Mi Bahía</button>
     </nav>
     <div class="tools">
       <md-filled-tonal-icon-button class="round" id="theme" aria-label="Cambiar tema">${icon("moon")}</md-filled-tonal-icon-button>
@@ -143,6 +143,32 @@ document.body.insertAdjacentHTML("afterbegin", `
   <dialog aria-labelledby="panel-title">
     <button class="round close" aria-label="Cerrar">${icon("x")}</button>
     <h2 id="panel-title"></h2>
+    <div id="explore-tabs" class="segments" role="group" aria-label="Explorar">
+      <button data-panel="history">Historial</button>
+      <button data-panel="artists">Artistas</button>
+      <button data-panel="schedule">Agenda</button>
+    </div>
+    <div id="library-tabs" class="segments" role="group" aria-label="Biblioteca">
+      <button data-panel="favorites">Favoritas</button>
+      <button data-panel="heard">Escuchadas</button>
+    </div>
+    <section id="quick" class="stations">
+      <button data-panel="request">${icon("music-2")}Pedir canción</button>
+      <a id="quick-greeting" target="_blank" rel="noopener">${icon("mic")}Enviar un saludo</a>
+      <button id="quick-share">${icon("share-2")}Compartir la radio</button>
+    </section>
+    <section id="home">
+      <h3>Portada del reproductor</h3>
+      <div class="sleeves">${covers.map((name, i) => `<button data-cover="${i}" aria-label="${coverLabels[i]}">
+        <img src="${assets}${name}.webp" alt=""><span>${icon("check")}</span></button>`).join("")}</div>
+      <div class="stations">
+        <button id="home-theme"></button>
+        <button data-panel="timer">${icon("timer")}Temporizador</button>
+        <button data-panel="favorites">${icon("heart")}Favoritas <b id="total-favorites"></b></button>
+        <button data-panel="schedule">${icon("calendar-days")}Programación</button>
+      </div>
+      <p>Tus favoritas y preferencias se guardan en este navegador.</p>
+    </section>
     <section id="library">
       <label class="query">${icon("search")}<input id="filter" type="search" aria-label="Filtrar canciones" placeholder="Buscar canción o artista"></label>
       <div id="tracks"></div>
@@ -267,7 +293,7 @@ function readList(name) {
   return [];
 }
 
-const lists = { history: readList("history"), favorites: readList("favorites") };
+const lists = { history: readList("history"), favorites: readList("favorites"), heard: [] };
 const dialog = document.querySelector("dialog");
 const sources = document.querySelector("details");
 const matches = (a, b) => a?.title === b.title && a.artist === b.artist;
@@ -275,7 +301,8 @@ const matches = (a, b) => a?.title === b.title && a.artist === b.artist;
 function updateList(name, track, remove = false) {
   const entries = lists[name].filter(t => !matches(t, track));
   if (!remove) entries.unshift({ title: track.title, artist: track.artist, artworkUrl: track.artworkUrl });
-  lists[name] = name === "history" ? entries.slice(0, 50) : entries;
+  lists[name] = name === "favorites" ? entries : entries.slice(0, 50);
+  if (name === "heard") return;
   try {
     localStorage.setItem(name, JSON.stringify(lists[name]));
   } catch {}
@@ -296,27 +323,73 @@ function setHeart(button, track) {
 
 function renderPanel(name) {
   dialog.dataset.panel = name;
-  const library = name === "history" || name === "favorites";
+  const section = ["artists", "schedule"].includes(name) ? "history" : name === "heard" ? "favorites" : name;
+  const library = ["history", "favorites", "artists", "heard"].includes(name);
+  $("quick").hidden = name !== "quick";
+  $("home").hidden = name !== "home";
+  $("explore-tabs").hidden = section !== "history";
+  $("library-tabs").hidden = section !== "favorites";
+  document.querySelectorAll(".segments button").forEach(button =>
+    button.setAttribute("aria-pressed", button.dataset.panel === name));
+  if (name === "quick") $("quick-greeting").href = $("whatsapp-btn").href;
+  if (name === "home") {
+    $("home-theme").innerHTML = icon(document.body.classList.contains("dark") ? "sun" : "moon") + $("theme").getAttribute("aria-label");
+    $("total-favorites").textContent = lists.favorites.length;
+    document.querySelectorAll("[data-cover]").forEach(button =>
+      button.setAttribute("aria-pressed", Number(button.dataset.cover) === chosen));
+  }
   $("library").hidden = !library;
   $("schedule").hidden = name !== "schedule";
   $("timer").hidden = name !== "timer";
   $("request").hidden = name !== "request";
   $("schedule-now").textContent = "Ahora · " + state.metadata.title + " — " + state.metadata.artist;
   document.querySelector(".mini span").textContent = state.metadata.title;
-  $("panel-title").textContent = { timer: "Temporizador", schedule: "Programación", request: "Pide tu canción", favorites: "Favoritas", history: "Historial" }[name];
+  $("panel-title").textContent = { timer: "Temporizador", quick: "Acciones rápidas", home: "Mi Bahía", request: "Pide tu canción", favorites: "Biblioteca", history: "Explorar" }[section];
   const tracks = $("tracks");
   tracks.replaceChildren();
   if (!library) return;
   const query = $("filter").value.toLocaleLowerCase().trim();
-  $("filter").parentElement.hidden = !lists[name].length;
-  if (!lists[name].length) {
-    tracks.innerHTML = `<div class="empty"><img src="${assets}cover1.webp" alt=""><img src="${assets}cover0.webp" alt=""><img src="${assets}cover2.webp" alt=""></div><p></p>`;
-    tracks.querySelector("p").textContent = name === "history"
-      ? "Aquí verás las canciones que escuches en este navegador."
-      : "Toca el corazón del reproductor para guardar una canción aquí.";
+  const entries = name === "artists" ? lists.history : lists[name];
+  $("filter").parentElement.hidden = !entries.length;
+  if (name === "heard" && entries.length) {
+    const hint = document.createElement("p");
+    hint.textContent = "En esta sesión";
+    tracks.append(hint);
   }
-  const results = lists[name].filter(t => (t.title + " " + t.artist).toLocaleLowerCase().includes(query));
-  if (lists[name].length && !results.length) tracks.textContent = "Sin coincidencias. Prueba con otro título o artista.";
+  if (!entries.length) {
+    tracks.innerHTML = `<div class="empty"><img src="${assets}cover1.webp" alt=""><img src="${assets}cover0.webp" alt=""><img src="${assets}cover2.webp" alt=""></div><p></p>`;
+    tracks.querySelector("p").textContent = name === "favorites"
+      ? "Toca el corazón del reproductor para guardar una canción aquí."
+      : name === "heard" ? "Aquí verás las canciones que escuches durante esta sesión."
+      : "Aquí verás las canciones que escuches en este navegador.";
+  }
+  const results = entries.filter(t => (t.title + " " + t.artist).toLocaleLowerCase().includes(query));
+  if (entries.length && !results.length) tracks.textContent = "Sin coincidencias. Prueba con otro título o artista.";
+  if (name === "artists") {
+    const groups = new Map();
+    for (const track of results) {
+      const key = track.artist.trim().toLocaleLowerCase();
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(track);
+    }
+    for (const songs of [...groups.values()].sort((a,b) => b.length - a.length)) {
+      const details = document.createElement("details");
+      details.className = "artist";
+      const heading = document.createElement("summary");
+      heading.textContent = songs[0].artist + " · " + songs.length + (songs.length === 1 ? " tema" : " temas");
+      details.append(heading);
+      for (const song of songs) {
+        const link = document.createElement("a");
+        link.textContent = "Pedir " + song.title;
+        link.href = catalogUrl(song.title);
+        link.target = "_blank";
+        link.rel = "noopener";
+        details.append(link);
+      }
+      tracks.append(details);
+    }
+    return;
+  }
   for (const [index, track] of results.entries()) {
     const row = document.createElement("div");
     row.className = "track";
@@ -337,17 +410,25 @@ function renderPanel(name) {
 function openPanel(name) {
   $("filter").value = "";
   renderPanel(name);
-  dialog.showModal();
+  if (!dialog.open) dialog.showModal();
+  else if (!document.activeElement.closest(".segments:not([hidden])")) dialog.querySelector(".close").focus();
+  dialog.scrollTop = 0;
 }
 
 function recordListening() {
   if (!state.isPlaying || !state.metadata.raw) return;
   updateList("history", state.metadata);
-  if (dialog.open && dialog.dataset.panel === "history") renderPanel("history");
+  updateList("heard", state.metadata);
+  if (dialog.open && ["history", "heard"].includes(dialog.dataset.panel)) renderPanel(dialog.dataset.panel);
 }
 
 function setupPanels() {
   setupDeck();
+  $("quick-share").onclick = () => { dialog.close(); handleShare(); };
+  $("home-theme").onclick = () => { $("theme").click(); renderPanel("home"); };
+  document.querySelectorAll("[data-cover]").forEach(button => {
+    button.onclick = () => { selectCover(Number(button.dataset.cover)); renderPanel("home"); };
+  });
   $("filter").oninput = () => renderPanel(dialog.dataset.panel);
   document.querySelector(".mini-play").onclick = togglePlay;
   document.querySelectorAll("[data-minutes]").forEach(button => {
