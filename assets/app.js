@@ -10,7 +10,7 @@ const STATION = {
   facebookUrl: "https://www.facebook.com/share/1CArSK2yKb/",
   githubReleaseApi: "https://api.github.com/repos/bahiaradio-online/bahia-radio-online/releases/latest",
   githubReleasesUrl: "https://github.com/bahiaradio-online/bahia-radio-online/releases/latest",
-  smartLiveUrl: "https://bahiaradio-online.github.io/envivo",
+  smartLiveUrl: "https://bahiaradio-online.github.io/envivo/?v=160",
   packageName: "com.bahiaradio.online",
 };
 
@@ -35,10 +35,361 @@ const STREAM_SOURCES = [
   },
 ];
 
-const WAVEFORM_HEIGHTS = [
-  24, 38, 28, 52, 42, 68, 48, 86, 56, 94, 72, 58, 88, 64, 44, 78, 96, 70,
-  50, 82, 60, 38, 74, 90, 66, 46, 76, 86, 54, 40, 66, 88, 60, 44, 70, 36,
-];
+const assets = new URL(".", document.currentScript.src).href;
+const icon = name => `<svg class="icon" aria-hidden="true"><use href="${assets}icons.svg#${name}"/></svg>`;
+const requestPage = document.body.dataset.route === "pedir";
+
+const covers = ["cover0", "cover2", "cover3", "gear3", "cover1"];
+const coverLabels = ["Frecuencia", "Marea", "Velocidad", "Concierto", "Eclipse"];
+const catalogUrl = query => STATION.requestUrl + (query ? "?busca=" + encodeURIComponent(query) : "");
+
+document.body.insertAdjacentHTML("afterbegin", `
+  <a class="skip" href="#radio">Ir al reproductor</a>
+  <div id="live-announcer" class="sr" aria-live="polite"></div>
+  <header class="shell">
+    <a class="brand" href="#radio"><img src="${assets}bahia-logo.svg" alt="">Bahía Radio</a>
+    <nav aria-label="Secciones">
+      <a href="#radio" aria-current="page">${icon("radio")} En vivo</a>
+      <button data-panel="history">${icon("history")} Historial</button>
+      <button class="add" data-panel="request" aria-label="Pedir canción">${icon("plus")}</button>
+      <button data-panel="favorites">${icon("heart")} Favoritas</button>
+      <button class="agenda" data-panel="schedule">${icon("calendar-days")} Agenda</button>
+    </nav>
+    <div class="tools">
+      <button class="round" id="theme" aria-label="Cambiar tema">${icon("moon")}</button>
+      <a class="primary" id="apk-download-top" aria-label="Descargar app Android" href="${STATION.githubReleasesUrl}">${icon("download")} <span>Descargar app</span></a>
+    </div>
+  </header>
+  <main>
+    <section id="radio" aria-label="Reproductor en vivo">
+      <div class="stage">
+        <button class="step round" id="previous-art" aria-label="Portada anterior">${icon("arrow-left")}</button>
+        <div class="deck" role="group" aria-label="Portadas de la radio">
+          ${covers.map((name, i) => `<button class="cover" data-art="${i}">
+            <img draggable="false" src="${assets}${name}.webp" alt="">
+            ${i === 3 ? '<img id="artwork-img" hidden alt="">' : ""}
+            <span class="expand">${icon("maximize-2")}</span>
+          </button>`).join("")}
+        </div>
+        <button class="step round" id="next-art" aria-label="Portada siguiente">${icon("arrow-right")}</button>
+      </div>
+      <div class="player">
+        <div class="line">
+          <span class="live" id="live-chip-text">En vivo</span>
+          <details id="quality">
+            <summary><span id="source">Directo HD</span>${icon("chevron-down")}</summary>
+            <div class="sources">
+              <div role="radiogroup" aria-label="Señal">
+                ${STREAM_SOURCES.map((s, i) => `<button role="radio" data-channel="${s.id}">
+                  <span>${s.label}<small>${["Señal principal", "Para redes móviles", "Conexión alternativa"][i]}</small></span>${icon("check")}
+                </button>`).join("")}
+              </div>
+              <button id="reconnect-btn">${icon("rotate-cw")} Reconectar</button>
+            </div>
+          </details>
+        </div>
+        <div id="dj-banner" hidden>En cabina · <span id="dj-name"></span></div>
+        <div class="song">
+          <h1 id="track-title">Bahía Radio Online</h1>
+          <p id="track-artist">Siempre contigo</p>
+        </div>
+        <div id="waveform-bars" aria-hidden="true"></div>
+        <div class="times" hidden><span id="time-elapsed"></span><span id="time-duration"></span></div>
+        <div class="controls">
+          <button class="round" id="share-btn" aria-label="Compartir" title="Compartir">${icon("share-2")}</button>
+          <button class="round heart" id="save" aria-label="Guardar en favoritas">${icon("heart")}</button>
+          <button id="play-btn" aria-label="Reproducir"><span id="play-icon"></span></button>
+          <button class="round" id="timer-btn" data-panel="timer" aria-label="Temporizador" title="Temporizador">${icon("timer")}</button>
+          <div class="volume">
+            <button class="round" id="mute-btn" aria-label="Silenciar"><span id="mute-icon"></span></button>
+            <div class="slider"><input id="volume-slider" type="range" aria-label="Volumen" min="0" max="1" step=".01" value=".9"></div>
+          </div>
+        </div>
+        <button id="timer-state" data-panel="timer" hidden></button>
+        <p id="status-line" role="status"></p>
+        <div id="next-up" hidden>${icon("list-music")} <b>Después</b><span id="next-up-text"></span></div>
+      </div>
+    </section>
+    <div class="actions shell">
+      <button class="feature" data-panel="request">
+        <img src="${assets}gear0.webp" alt="">${icon("arrow-up-right")}<strong>Pide tu canción</strong>
+      </button>
+      <a class="feature" id="whatsapp-btn" href="${STATION.whatsappBase}" target="_blank" rel="noopener">
+        <img src="${assets}gear1.webp" alt="">${icon("arrow-up-right")}<strong>Envía un saludo</strong>
+      </a>
+      <button class="feature" data-panel="schedule">
+        <img src="${assets}gear2.webp" alt="">${icon("arrow-up-right")}<strong>Programación</strong>
+      </button>
+    </div>
+    <a id="open-app-btn" class="primary" hidden>Abrir en la app</a>
+  </main>
+  <footer class="shell">
+    <span>© Bahía Radio Online</span>
+    <a href="${STATION.publicPageUrl}" target="_blank" rel="noopener">Emisora</a>
+    <a href="${STATION.facebookUrl}" target="_blank" rel="noopener">Facebook</a>
+    <a href="https://github.com/bahiaradio-online/bahia-radio-online">GitHub</a>
+    <a href="${STATION.githubReleasesUrl}" id="apk-version-badge">Versiones APK</a>
+  </footer>
+  <dialog aria-labelledby="panel-title">
+    <button class="round close" aria-label="Cerrar">${icon("x")}</button>
+    <h2 id="panel-title"></h2>
+    <section id="library">
+      <label class="query">${icon("search")}<input id="filter" type="search" aria-label="Filtrar canciones" placeholder="Buscar canción o artista"></label>
+      <div id="tracks"></div>
+      <div class="mini"><button class="mini-play" aria-label="Reproducir"></button><span></span></div>
+    </section>
+    <section id="request" hidden>
+      <img class="poster" src="${assets}gear0.webp" alt="">
+      <form action="${STATION.requestUrl}" target="_blank" rel="noopener">
+        <label class="query">${icon("search")}<input name="busca" type="search" aria-label="Título o artista" placeholder="Título o artista"></label>
+        <button class="primary">Buscar en el catálogo ${icon("arrow-up-right")}</button>
+      </form>
+      <a id="request-app" hidden>Abrir en la app</a>
+    </section>
+    <section id="schedule" hidden>
+      <img class="poster" src="${assets}gear2.webp" alt="">
+      <p id="schedule-now"></p>
+      <a class="primary" href="${STATION.publicPageUrl}/programacion" target="_blank" rel="noopener">Ver agenda semanal ${icon("arrow-up-right")}</a>
+    </section>
+    <section id="timer" hidden>
+      <p>Pausar la radio dentro de</p>
+      <div class="presets">${[15,30,45,60].map(n => `<button data-minutes="${n}">${n}<small>min</small></button>`).join("")}</div>
+      <button class="primary" id="cancel-timer" hidden>Cancelar temporizador</button>
+    </section>
+  </dialog>
+  <div role="status" id="share-toast"></div>
+`);
+
+let chosen = 0;
+try {
+  const stored = Number(localStorage.getItem("bahia-cover"));
+  if (covers[stored]) chosen = stored;
+} catch {}
+
+function selectCover(index) {
+  chosen = (index + covers.length) % covers.length;
+  document.querySelectorAll(".cover").forEach((button, i) => {
+    const slot = (i - chosen + 7) % 5 - 2;
+    button.dataset.slot = slot;
+    const expanded = slot === 0 && document.body.classList.contains("focus");
+    button.setAttribute("aria-label", expanded ? "Minimizar reproductor" : slot === 0 ? "Ampliar reproductor" : "Portada " + coverLabels[i]);
+    button.querySelector(".expand").innerHTML = icon(expanded ? "minimize-2" : "maximize-2");
+  });
+  try { localStorage.setItem("bahia-cover", chosen); } catch {}
+}
+
+function setupDeck() {
+  const deck = document.querySelector(".deck");
+  selectCover(chosen);
+  $("previous-art").onclick = () => selectCover(chosen - 1);
+  $("next-art").onclick = () => selectCover(chosen + 1);
+  let start = null;
+  let dragged = false;
+  deck.onpointerdown = e => { start = e.clientX; dragged = false; };
+  deck.onpointercancel = () => { start = null; };
+  deck.onpointerup = e => {
+    if (start !== null && Math.abs(e.clientX - start) > 34) {
+      dragged = true;
+      selectCover(chosen + (e.clientX < start ? 1 : -1));
+    }
+    start = null;
+  };
+  deck.onclick = event => {
+    if (dragged && event.detail) {
+      dragged = false;
+      return;
+    }
+    const card = event.target.closest(".cover");
+    if (!card) return;
+    const index = Number(card.dataset.art);
+    if (index !== chosen) return selectCover(index);
+    document.body.classList.toggle("focus");
+    selectCover(chosen);
+    window.scrollTo(0, 0);
+  };
+  deck.onkeydown = event => {
+    if (event.key === "ArrowLeft" || event.key === "ArrowRight") {
+      event.preventDefault();
+      selectCover(chosen + (event.key === "ArrowLeft" ? -1 : 1));
+      deck.children[chosen].focus();
+    }
+  };
+}
+
+let timerEnd = 0;
+let timerId;
+function setTimer(minutes) {
+  clearTimeout(timerId);
+  timerEnd = minutes ? Date.now() + minutes * 60000 : 0;
+  if (minutes) timerId = setTimeout(checkTimer, minutes * 60000);
+  $("timer-state").hidden = !minutes;
+  $("cancel-timer").hidden = !minutes;
+  $("timer-btn").classList.toggle("active", Boolean(minutes));
+  checkTimer();
+  if (dialog.dataset.panel === "timer") dialog.close();
+}
+function checkTimer() {
+  if (!timerEnd) return;
+  const left = Math.ceil((timerEnd - Date.now()) / 1000);
+  if (left > 0) {
+    $("timer-state").textContent = "Pausa en " + formatClock(left);
+  } else {
+    stopStream();
+    setTimer(0);
+    setStatus("El temporizador ha pausado la radio.");
+  }
+}
+
+function readList(name) {
+  try {
+    const entries = JSON.parse(localStorage.getItem(name));
+    if (Array.isArray(entries)) return entries.filter(t => t?.title && t.artist);
+  } catch {}
+  return [];
+}
+
+const lists = { history: readList("history"), favorites: readList("favorites") };
+const dialog = document.querySelector("dialog");
+const sources = document.querySelector("details");
+const matches = (a, b) => a?.title === b.title && a.artist === b.artist;
+
+function updateList(name, track, remove = false) {
+  const entries = lists[name].filter(t => !matches(t, track));
+  if (!remove) entries.unshift({ title: track.title, artist: track.artist, artworkUrl: track.artworkUrl });
+  lists[name] = name === "history" ? entries.slice(0, 50) : entries;
+  try {
+    localStorage.setItem(name, JSON.stringify(lists[name]));
+  } catch {}
+}
+
+function setHeart(button, track) {
+  const saved = lists.favorites.some(t => matches(t, track));
+  button.setAttribute("aria-pressed", saved);
+  button.setAttribute("aria-label", saved ? "Quitar de favoritas" : "Guardar en favoritas");
+  button.onclick = () => {
+    updateList("favorites", track, saved);
+    setHeart($("save"), state.metadata);
+    if (dialog.open) renderPanel(dialog.dataset.panel);
+  };
+}
+
+function renderPanel(name) {
+  dialog.dataset.panel = name;
+  const library = name === "history" || name === "favorites";
+  $("library").hidden = !library;
+  $("schedule").hidden = name !== "schedule";
+  $("timer").hidden = name !== "timer";
+  $("request").hidden = name !== "request";
+  $("schedule-now").textContent = "Ahora · " + state.metadata.title + " — " + state.metadata.artist;
+  document.querySelector(".mini span").textContent = state.metadata.title;
+  $("panel-title").textContent = { timer: "Temporizador", schedule: "Programación", request: "Pide tu canción", favorites: "Favoritas", history: "Historial" }[name];
+  const tracks = $("tracks");
+  tracks.replaceChildren();
+  if (!library) return;
+  const query = $("filter").value.toLocaleLowerCase().trim();
+  $("filter").parentElement.hidden = !lists[name].length;
+  if (!lists[name].length) {
+    tracks.innerHTML = `<div class="empty"><img src="${assets}cover1.webp" alt=""><img src="${assets}cover0.webp" alt=""><img src="${assets}cover2.webp" alt=""></div><p></p>`;
+    tracks.querySelector("p").textContent = name === "history"
+      ? "Aquí verás las canciones que escuches en este navegador."
+      : "Toca el corazón del reproductor para guardar una canción aquí.";
+  }
+  const results = lists[name].filter(t => (t.title + " " + t.artist).toLocaleLowerCase().includes(query));
+  if (lists[name].length && !results.length) tracks.textContent = "Sin coincidencias. Prueba con otro título o artista.";
+  for (const [index, track] of results.entries()) {
+    const row = document.createElement("div");
+    row.className = "track";
+    row.innerHTML = `<img alt=""><div><b></b><p></p></div><a class="round" aria-label="Pedir canción" title="Pedir canción" target="_blank" rel="noopener">${icon("plus")}</a><button class="round heart">${icon("heart")}</button>`;
+    const img = row.querySelector("img");
+    row.querySelector("a").href = catalogUrl(track.title);
+    const fallback = assets + covers[index % covers.length] + ".webp";
+    img.src = track.artworkUrl || fallback;
+    img.onerror = () => { img.onerror = null; img.src = fallback; };
+    row.querySelector("b").textContent = track.title;
+    row.querySelector("p").textContent = track.artist;
+    setHeart(row.querySelector("button"), track);
+    tracks.append(row);
+  }
+}
+
+function openPanel(name) {
+  $("filter").value = "";
+  renderPanel(name);
+  dialog.showModal();
+}
+
+function recordListening() {
+  if (!state.isPlaying || !state.metadata.raw) return;
+  updateList("history", state.metadata);
+  if (dialog.open && dialog.dataset.panel === "history") renderPanel("history");
+}
+
+function setupPanels() {
+  setupDeck();
+  $("filter").oninput = () => renderPanel(dialog.dataset.panel);
+  document.querySelector(".mini-play").onclick = togglePlay;
+  document.querySelectorAll("[data-minutes]").forEach(button => {
+    button.onclick = () => setTimer(Number(button.dataset.minutes));
+  });
+  $("cancel-timer").onclick = () => setTimer(0);
+  setInterval(checkTimer, 1000);
+  document.querySelectorAll("[data-panel]").forEach(button => {
+    button.onclick = () => openPanel(button.dataset.panel);
+  });
+  dialog.querySelector(".close").onclick = () => dialog.close();
+  dialog.onclick = e => {
+    if (e.target !== dialog) return;
+    const bounds = dialog.getBoundingClientRect();
+    if (e.clientX < bounds.left || e.clientX > bounds.right || e.clientY < bounds.top || e.clientY > bounds.bottom) {
+      dialog.close();
+    }
+  };
+  document.addEventListener("click", e => {
+    if (!sources.querySelector("summary").contains(e.target)) sources.open = false;
+  });
+  document.addEventListener("keydown", e => {
+    if (e.key === "Escape") {
+      if (sources.open) sources.querySelector("summary").focus();
+      if (!dialog.open && !sources.open && document.body.classList.contains("focus")) {
+        document.querySelector(".cover[data-slot='0']").click();
+      }
+      sources.open = false;
+    }
+  });
+  el.artworkImg.onload = () => { el.artworkImg.hidden = !state.metadata.artworkUrl; };
+  el.artworkImg.onerror = () => {
+    el.artworkImg.hidden = true;
+  };
+  setHeart($("save"), state.metadata);
+  if (requestPage) openPanel("request");
+}
+
+function setTheme(dark) {
+  document.body.classList.toggle("dark", dark);
+  $("theme").innerHTML = icon(dark ? "sun" : "moon");
+  $("theme").setAttribute("aria-label", dark ? "Usar tema claro" : "Usar tema oscuro");
+  document.querySelector('meta[name="theme-color"]').content = dark ? "#101216" : "#f5f7fa";
+}
+const systemTheme = matchMedia("(prefers-color-scheme: dark)");
+function applyTheme() {
+  let saved;
+  try { saved = localStorage.getItem("theme"); } catch {}
+  setTheme(saved ? saved === "dark" : systemTheme.matches);
+}
+applyTheme();
+systemTheme.addEventListener?.("change", applyTheme);
+$("theme").onclick = () => {
+  const dark = !document.body.classList.contains("dark");
+  setTheme(dark);
+  try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch {}
+};
+
+const WAVEFORM_HEIGHTS = Array.from({ length: 96 }, (_, i) => {
+  const envelope = Math.sin(Math.PI * i / 95) ** 0.55;
+  return 9 + envelope * (16 + 38 * Math.sin(i * 0.242) ** 2 + 35 * Math.cos(i * 2.25) ** 4);
+});
+let streamAttempt = 0;
+let retryCount = 0;
 
 const state = {
   isPlaying: false,
@@ -59,9 +410,9 @@ const state = {
     raw: "",
   },
   release: {
-    tagName: "v1.5.2",
+    tagName: "",
     apkUrl: STATION.githubReleasesUrl,
-    sizeLabel: "~3.6 MB",
+    sizeLabel: "",
   },
   artworkCache: new Map(),
   hlsInstance: null,
@@ -84,8 +435,6 @@ function initDomRefs() {
   el.djBanner = $("dj-banner");
   el.djName = $("dj-name");
   el.artworkImg = $("artwork-img");
-  el.artworkFallback = $("artwork-fallback");
-  el.trackKicker = $("track-kicker");
   el.trackTitle = $("track-title");
   el.trackArtist = $("track-artist");
   el.nextUp = $("next-up");
@@ -102,7 +451,6 @@ function initDomRefs() {
   el.statusLine = $("status-line");
   el.channelButtons = Array.from(document.querySelectorAll("[data-channel]"));
   el.apkDownloadTop = $("apk-download-top");
-  el.apkDownloadMain = $("apk-download-main");
   el.apkVersionBadge = $("apk-version-badge");
   el.openAppBtn = $("open-app-btn");
   el.whatsappBtn = $("whatsapp-btn");
@@ -122,7 +470,7 @@ function parseTrack(rawInput) {
   if (!cleaned) return null;
 
   const channelNoise = /(vevo|official|oficial|topic|romanticas|music|channel|tv|lyrics|letra|hd|records|espect[aá]culo)$/i;
-  const parenNoise = /\s*[(\[](official\s*(music\s*)?video|video\s*(clip\s*)?oficial[^)\]]*|audio\s*oficial|lyric\s*video|lyrics|letra|hd(\s*alta\s*definici[oó]n)?|4k|hq|live|en\s*vivo)[)\]]/gi;
+  const parenNoise = /\s*[(\[](official\s*(music\s*)?video|video\s*(clip\s*)?oficial[^)\]]*|audio\s*oficial|lyric\s*video|lyrics|letra(\s+oficial)?|hd(\s*alta\s*definici[oó]n)?|4k|hq|live|en\s*vivo)[)\]]/gi;
   const trailingNoise = /\s+(letra|lyrics|official\s*video|video\s*(clip\s*)?oficial.*|hd\s+alta\s+definici[oó]n)$/i;
 
   const cleanPart = (s) =>
@@ -134,7 +482,7 @@ function parseTrack(rawInput) {
 
   if (segments.length >= 3) {
     let rem = segments.slice();
-    while (rem.length >= 3 && (channelNoise.test(rem[0]) || /vevo/i.test(rem[0]))) {
+    while (rem.length >= 3 && (rem[0].toLowerCase() === rem[1].toLowerCase() || channelNoise.test(rem[0]) || /vevo/i.test(rem[0]))) {
       rem.shift();
     }
     artist = rem[0];
@@ -181,8 +529,8 @@ function buildWaveform() {
   WAVEFORM_HEIGHTS.forEach((pct, idx) => {
     const bar = document.createElement("span");
     bar.className = "wave-bar";
-    bar.style.height = `${Math.max(18, pct)}%`;
-    bar.style.animationDelay = `${(idx % 9) * 0.11}s`;
+    bar.style.height = `${pct}%`;
+    bar.style.animationDelay = `${-(idx % 17) * 0.17}s`;
     el.waveformBars.appendChild(bar);
   });
 }
@@ -190,7 +538,8 @@ function buildWaveform() {
 function updateWaveformProgress() {
   const { elapsed, duration, fetchedAt } = state.metadata;
   let currentElapsed = 0;
-  let ratio = 0.5;
+  let ratio = null;
+  document.querySelector(".times").hidden = duration <= 0;
 
   if (duration > 0) {
     const delta = fetchedAt > 0 ? Math.max(0, Math.floor((Date.now() - fetchedAt) / 1000)) : 0;
@@ -198,20 +547,18 @@ function updateWaveformProgress() {
     ratio = Math.max(0, Math.min(1, currentElapsed / duration));
     if (el.timeElapsed) el.timeElapsed.textContent = formatClock(currentElapsed);
     if (el.timeDuration) el.timeDuration.textContent = formatClock(duration);
-  } else {
-    if (el.timeElapsed) el.timeElapsed.textContent = "EN DIRECTO";
-    if (el.timeDuration) el.timeDuration.textContent = "24/7";
   }
 
-  if (!el.waveformBars) return;
+  el.waveformBars.classList.toggle("timed", duration > 0);
+  if (!duration) return;
   const bars = el.waveformBars.children;
   const count = bars.length;
   for (let i = 0; i < count; i++) {
     const frac = i / Math.max(1, count - 1);
     const bar = bars[i];
-    const isPlayhead = Math.abs(frac - ratio) < 0.032;
+    const isPlayhead = ratio !== null && Math.abs(frac - ratio) < 0.006;
     bar.classList.toggle("is-playhead", isPlayhead);
-    bar.classList.toggle("is-elapsed", !isPlayhead && frac <= ratio);
+    bar.classList.toggle("is-elapsed", ratio !== null && frac <= ratio);
   }
 }
 
@@ -240,14 +587,10 @@ function updatePlayButtonUi() {
     el.playIcon.innerHTML = `<svg width="28" height="28" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" style="margin-left:3px"><path d="M8 5.8v12.4c0 .8.88 1.28 1.55.84l9.5-6.2a1 1 0 0 0 0-1.68l-9.5-6.2A1 1 0 0 0 8 5.8z"/></svg>`;
   }
 
-  if (el.trackKicker) {
-    el.trackKicker.textContent = state.isBuffering
-      ? "Conectando señal en vivo…"
-      : state.isPlaying
-        ? `Reproduciendo • ${STREAM_SOURCES[state.sourceIdx].label}`
-        : "Sonando ahora en cabina";
-  }
-
+  const mini = document.querySelector(".mini-play");
+  mini.innerHTML = el.playIcon.innerHTML;
+  mini.setAttribute("aria-label", el.playBtn.getAttribute("aria-label"));
+  $("source").textContent = STREAM_SOURCES[state.sourceIdx].label;
   el.channelButtons.forEach((btn) => {
     const isSelected = btn.dataset.channel === STREAM_SOURCES[state.sourceIdx].id;
     btn.setAttribute("aria-checked", String(isSelected));
@@ -255,6 +598,7 @@ function updatePlayButtonUi() {
 }
 
 function updateMuteUi() {
+  el.volumeSlider.style.setProperty("--volume", (state.isMuted ? 0 : state.volume * 100) + "%");
   const muted = state.isMuted || state.volume === 0;
   if (el.muteBtn) {
     el.muteBtn.setAttribute("aria-label", muted ? "Activar sonido" : "Silenciar radio");
@@ -297,6 +641,8 @@ function loadHlsLibrary() {
 }
 
 async function startStream(sourceIdx, triedCount = 0) {
+  const attempt = ++streamAttempt;
+  retryCount = triedCount;
   state.sourceIdx = sourceIdx % STREAM_SOURCES.length;
   const source = STREAM_SOURCES[state.sourceIdx];
   state.isBuffering = true;
@@ -306,7 +652,7 @@ async function startStream(sourceIdx, triedCount = 0) {
   destroyHls();
 
   state.connectGuardId = setTimeout(() => {
-    if (audio.paused && state.isBuffering) {
+    if (attempt === streamAttempt && state.isBuffering) {
       fallbackOrStop(triedCount);
     }
   }, 8500);
@@ -322,6 +668,7 @@ async function startStream(sourceIdx, triedCount = 0) {
         audio.src = source.url;
       } else {
         const Hls = await loadHlsLibrary();
+        if (attempt !== streamAttempt) return;
         if (!Hls.isSupported()) throw new Error("HLS not supported");
         const hls = new Hls({ enableWorker: true, lowLatencyMode: true });
         state.hlsInstance = hls;
@@ -345,7 +692,9 @@ async function startStream(sourceIdx, triedCount = 0) {
       audio.src = `${source.url}?t=${Date.now()}`;
     }
 
+    if (attempt !== streamAttempt) return;
     await audio.play();
+    if (attempt !== streamAttempt) return;
     clearTimeout(state.connectGuardId);
     state.connectGuardId = null;
     state.isBuffering = false;
@@ -354,7 +703,7 @@ async function startStream(sourceIdx, triedCount = 0) {
     updatePlayButtonUi();
     syncMediaSession();
   } catch (_) {
-    fallbackOrStop(triedCount);
+    if (attempt === streamAttempt) fallbackOrStop(triedCount);
   }
 }
 
@@ -365,20 +714,21 @@ function fallbackOrStop(triedCount) {
     setStatus(`Cambiando a ${STREAM_SOURCES[nextIdx].label}…`, false);
     startStream(nextIdx, triedCount + 1);
   } else {
-    state.isBuffering = false;
-    state.isPlaying = false;
-    setStatus("No se pudo iniciar la señal. Toca Play o prueba otro canal.", true);
+    stopStream();
+    setStatus("No se pudo iniciar la señal. Pulsa reproducir o prueba otro canal.", true);
     updatePlayButtonUi();
   }
 }
 
 function stopStream() {
+  streamAttempt++;
   destroyHls();
   audio.pause();
   audio.removeAttribute("src");
   audio.load();
   state.isPlaying = false;
   state.isBuffering = false;
+  syncMediaSession();
   setStatus("");
   updatePlayButtonUi();
 }
@@ -447,16 +797,22 @@ async function resolveArtwork(searchQuery) {
 function updateMetadataUi(trackChanged) {
   const { title, artist, nextLine, djName, artworkUrl, isOnline } = state.metadata;
 
-  if (el.trackTitle) el.trackTitle.textContent = title;
+  el.trackTitle.textContent = title;
+  document.querySelector(".mini span").textContent = title;
+  $("schedule-now").textContent = "Ahora · " + title + " — " + artist;
   if (el.trackArtist) el.trackArtist.textContent = artist;
 
-  if (el.liveChipText) {
-    el.liveChipText.textContent = djName
-      ? `EN CABINA • ${djName}`
-      : isOnline
-        ? "EN EL AIRE • 24/7"
-        : "FUERA DEL AIRE";
+  el.liveChipText.textContent = isOnline ? "En vivo" : "Sin señal";
+  document.querySelector(".live").classList.toggle("offline", !isOnline);
+  el.trackTitle.classList.toggle("long", title.length > 22);
+  if (trackChanged && !matchMedia("(prefers-reduced-motion: reduce)").matches) {
+    document.querySelector(".song").animate(
+      [{ opacity: 0, transform: "translateY(8px)" }, { opacity: 1, transform: "none" }],
+      { duration: 400 }
+    );
   }
+  setHeart($("save"), state.metadata);
+  if (trackChanged) recordListening();
 
   if (el.djBanner && el.djName) {
     if (djName) {
@@ -471,21 +827,23 @@ function updateMetadataUi(trackChanged) {
     if (nextLine) {
       el.nextUp.hidden = false;
       el.nextUpText.textContent = nextLine;
+      el.nextUpText.title = nextLine;
     } else {
       el.nextUp.hidden = true;
     }
   }
 
-  if (el.artworkImg && el.artworkFallback) {
-    if (artworkUrl) {
-      el.artworkImg.src = artworkUrl;
-      el.artworkImg.alt = `Carátula de ${title}`;
-      el.artworkImg.hidden = false;
-      el.artworkFallback.hidden = true;
-    } else {
-      el.artworkImg.hidden = true;
-      el.artworkFallback.hidden = false;
-    }
+  coverLabels[3] = artworkUrl ? "de la canción" : "Concierto";
+  const art = el.artworkImg.parentElement;
+  if (chosen !== 3) art.setAttribute("aria-label", "Portada " + coverLabels[3]);
+  if (!artworkUrl) {
+    el.artworkImg.hidden = true;
+  } else if (el.artworkImg.src !== artworkUrl) {
+    el.artworkImg.hidden = true;
+    el.artworkImg.alt = `Carátula de ${title}`;
+    el.artworkImg.src = artworkUrl;
+  } else if (el.artworkImg.naturalWidth) {
+    el.artworkImg.hidden = false;
   }
 
   if (el.whatsappBtn) {
@@ -514,7 +872,7 @@ async function pollNowPlaying() {
     const nextParsed = parseTrack(data.siguiente);
     const prevRaw = state.metadata.raw;
     const newRaw = parsed?.raw || "";
-    const trackChanged = Boolean(newRaw && newRaw !== prevRaw);
+    const trackChanged = newRaw !== prevRaw;
 
     state.metadata = {
       isOnline: data.al_aire !== false,
@@ -525,7 +883,7 @@ async function pollNowPlaying() {
       elapsed: Number.isFinite(data.transcurrido) ? Math.max(0, data.transcurrido) : 0,
       duration: Number.isFinite(data.duracion) ? Math.max(0, data.duracion) : 0,
       fetchedAt: Date.now(),
-      artworkUrl: trackChanged ? null : state.metadata.artworkUrl,
+      artworkUrl: !parsed || trackChanged ? null : state.metadata.artworkUrl,
       raw: newRaw,
     };
 
@@ -535,6 +893,7 @@ async function pollNowPlaying() {
       const art = await resolveArtwork(parsed.searchQuery);
       if (art && state.metadata.raw === newRaw) {
         state.metadata.artworkUrl = art;
+        recordListening();
         updateMetadataUi(false);
       }
     }
@@ -564,19 +923,13 @@ async function fetchLatestRelease() {
     // keep defaults
   }
 
-  if (el.apkVersionBadge) {
-    el.apkVersionBadge.textContent = `APP OFICIAL ANDROID • ${state.release.tagName} • ${state.release.sizeLabel}`;
+  if (state.release.tagName) {
+    el.apkVersionBadge.textContent = [`Android ${state.release.tagName}`, state.release.sizeLabel].filter(Boolean).join(" • ");
   }
   if (el.apkDownloadTop) {
     el.apkDownloadTop.href = state.release.apkUrl;
   }
-  if (el.apkDownloadMain) {
-    el.apkDownloadMain.href = state.release.apkUrl;
-    const labelSpan = el.apkDownloadMain.querySelector("[data-apk-label]");
-    if (labelSpan) {
-      labelSpan.textContent = `Descargar App Android (${state.release.tagName})`;
-    }
-  }
+
 }
 
 function setupOpenInAppFallback() {
@@ -591,6 +944,8 @@ function setupOpenInAppFallback() {
   const fallback = encodeURIComponent(state.release.apkUrl || STATION.githubReleasesUrl);
   el.openAppBtn.href = `intent://bahiaradio-online.github.io/${path}#Intent;scheme=https;package=${STATION.packageName};S.browser_fallback_url=${fallback};end`;
   el.openAppBtn.hidden = false;
+  $("request-app").hidden = false;
+  $("request-app").href = el.openAppBtn.href.replace("/envivo#", "/pedir#");
 }
 
 async function handleShare() {
@@ -603,8 +958,8 @@ async function handleShare() {
     try {
       await navigator.share({ title: STATION.name, text, url });
       return;
-    } catch (_) {
-      // user cancelled or unavailable, fall through to clipboard
+    } catch (error) {
+      if (error.name === "AbortError") return;
     }
   }
 
@@ -625,10 +980,11 @@ async function handleShare() {
 
 function bindEvents() {
   el.playBtn?.addEventListener("click", togglePlay);
-  el.reconnectBtn?.addEventListener("click", () => startStream(0, 0));
+  el.reconnectBtn.onclick = () => startStream(state.sourceIdx);
 
   el.muteBtn?.addEventListener("click", () => {
     state.isMuted = !state.isMuted;
+    if (!state.volume) state.volume = 0.9;
     audio.volume = state.isMuted ? 0 : state.volume;
     if (el.volumeSlider) el.volumeSlider.value = String(state.isMuted ? 0 : state.volume);
     updateMuteUi();
@@ -648,6 +1004,7 @@ function bindEvents() {
       if (idx >= 0) {
         state.sourceIdx = idx;
         updatePlayButtonUi();
+        sources.querySelector("summary").focus({preventScroll:true});
         if (state.isPlaying || state.isBuffering) {
           startStream(idx, 0);
         }
@@ -658,8 +1015,10 @@ function bindEvents() {
   el.shareBtn?.addEventListener("click", handleShare);
 
   audio.addEventListener("playing", () => {
+    retryCount = 0;
     state.isBuffering = false;
     state.isPlaying = true;
+    recordListening();
     setStatus("");
     updatePlayButtonUi();
     syncMediaSession();
@@ -674,7 +1033,7 @@ function bindEvents() {
 
   audio.addEventListener("error", () => {
     if (state.isPlaying || state.isBuffering) {
-      fallbackOrStop(0);
+      fallbackOrStop(retryCount);
     }
   });
 
@@ -693,9 +1052,9 @@ function bindEvents() {
 
   window.addEventListener("keydown", (e) => {
     if (
-      e.code === "Space" &&
+      e.code === "Space" && !dialog.open &&
       document.activeElement &&
-      !["INPUT", "TEXTAREA", "BUTTON", "A"].includes(document.activeElement.tagName)
+      !["INPUT", "TEXTAREA", "BUTTON", "A", "SUMMARY"].includes(document.activeElement.tagName)
     ) {
       e.preventDefault();
       togglePlay();
@@ -709,6 +1068,7 @@ document.addEventListener("DOMContentLoaded", () => {
   updatePlayButtonUi();
   updateMuteUi();
   bindEvents();
+  setupPanels();
   setupOpenInAppFallback();
   pollNowPlaying();
   fetchLatestRelease().then(setupOpenInAppFallback);
