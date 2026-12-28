@@ -105,11 +105,11 @@ document.body.insertAdjacentHTML("afterbegin", `
         </div>
         <div id="waveform-bars" aria-hidden="true"></div>
         <div class="times" hidden><span id="time-elapsed"></span><span id="time-duration"></span></div>
-        <div class="controls">
-          <md-filled-tonal-icon-button class="round" id="share-btn" aria-label="Compartir" title="Compartir">${icon("share-2")}</md-filled-tonal-icon-button>
+        <div class="controls" role="group" aria-label="Controles de reproducción">
+          <md-filled-tonal-icon-button class="round" id="share-btn" aria-label="Compartir Bahía Radio en vivo" title="Compartir">${icon("share-2")}</md-filled-tonal-icon-button>
           <md-filled-tonal-icon-button class="round heart" id="save" toggle aria-label="Guardar en favoritas">${icon("heart")}</md-filled-tonal-icon-button>
           <md-filled-button id="play-btn" aria-label="Reproducir"><span id="play-icon"></span></md-filled-button>
-          <md-filled-tonal-icon-button class="round" id="timer-btn" data-panel="timer" aria-label="Temporizador" title="Temporizador">${icon("timer")}</md-filled-tonal-icon-button>
+          <md-filled-tonal-icon-button class="round" id="timer-btn" data-panel="timer" aria-label="Temporizador de apagado" title="Temporizador">${icon("timer")}</md-filled-tonal-icon-button>
           <div class="volume">
             <md-filled-tonal-icon-button class="round" id="mute-btn" aria-label="Silenciar"><span id="mute-icon"></span></md-filled-tonal-icon-button>
             <div class="slider"><input id="volume-slider" type="range" aria-label="Volumen" min="0" max="1" step=".01" value=".9"></div>
@@ -181,6 +181,7 @@ function selectCover(index) {
   document.querySelectorAll(".cover").forEach((button, i) => {
     const slot = (i - chosen + covers.length) % covers.length;
     button.dataset.slot = slot;
+    button.setAttribute("aria-description", `Portada ${coverLabels[i]}, ${i + 1} de ${covers.length}`);
     button.inert = slot !== 0;
     document.querySelectorAll(".dots i")[i].classList.toggle("selected", slot === 0);
     if (slot === 0) {
@@ -242,6 +243,7 @@ function setTimer(minutes) {
   $("timer-state").hidden = !minutes;
   $("cancel-timer").hidden = !minutes;
   $("timer-btn").classList.toggle("active", Boolean(minutes));
+  $("timer-btn").setAttribute("aria-label", minutes ? "Temporizador de apagado activo" : "Temporizador de apagado");
   checkTimer();
   if (dialog.dataset.panel === "timer") dialog.close();
 }
@@ -283,7 +285,8 @@ function setHeart(button, track) {
   const saved = lists.favorites.some(t => matches(t, track));
   if (button.id === "save") button.selected = saved;
   else button.setAttribute("aria-pressed", saved);
-  button.setAttribute("aria-label", saved ? "Quitar de favoritas" : "Guardar en favoritas");
+  const song = track.title && track.title !== STATION.name ? track.title : "canción";
+  button.setAttribute("aria-label", saved ? `Quitar ${song} de favoritas` : `Guardar ${song} en favoritas`);
   button.onclick = () => {
     updateList("favorites", track, saved);
     setHeart($("save"), state.metadata);
@@ -320,6 +323,7 @@ function renderPanel(name) {
     row.innerHTML = `<img alt=""><div><b></b><p></p></div><a class="round" aria-label="Pedir canción" title="Pedir canción" target="_blank" rel="noopener">${icon("plus")}</a><button class="round heart">${icon("heart")}</button>`;
     const img = row.querySelector("img");
     row.querySelector("a").href = catalogUrl(track.title);
+    row.querySelector("a").setAttribute("aria-label", `Pedir ${track.title}, de ${track.artist}`);
     const fallback = assets + covers[index % covers.length] + ".webp";
     img.src = track.artworkUrl || fallback;
     img.onerror = () => { img.onerror = null; img.src = fallback; };
@@ -591,6 +595,7 @@ function updatePlayButtonUi() {
   mini.innerHTML = el.playIcon.innerHTML;
   mini.setAttribute("aria-label", el.playBtn.getAttribute("aria-label"));
   $("source").textContent = STREAM_SOURCES[state.sourceIdx].label;
+  sources.querySelector("summary").setAttribute("aria-label", "Cambiar señal de audio, " + $("source").textContent);
   el.channelButtons.forEach((btn) => {
     const isSelected = btn.dataset.channel === STREAM_SOURCES[state.sourceIdx].id;
     btn.setAttribute("aria-checked", String(isSelected));
@@ -835,6 +840,7 @@ function updateMetadataUi(trackChanged) {
 
   coverLabels[3] = artworkUrl ? "de la canción" : "Concierto";
   const art = el.artworkImg.parentElement;
+  art.setAttribute("aria-description", `Portada ${coverLabels[3]}, 4 de ${covers.length}`);
   if (chosen !== 3) art.setAttribute("aria-label", "Portada " + coverLabels[3]);
   if (!artworkUrl) {
     el.artworkImg.hidden = true;

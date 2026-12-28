@@ -21,9 +21,9 @@ npm ci
 
 Para exportar la vista previa al compartir, abre `tools/banner.html` desde un servidor local y captura el área de 1200 × 630 píxeles a escala 1 tras cargar la fuente y la portada. Al publicar otra versión, actualiza los metadatos de las tres rutas y conserva las imágenes de enlaces anteriores.
 
-## Identidad Pacífico · 2.1.0
+## Identidad Pacífico · 2.1.1
 
-La portada inicial de la radio es [Pacífico](assets/pacifico.webp). El [símbolo de Bahía](assets/bahia-logo.svg) une el sol, las olas y el botón de reproducción. El navegador ajusta los colores a la carátula y permite cambiar entre claro y oscuro. La galería web tiene seis opciones. Las cuatro portadas de vídeo y los ajustes avanzados de personalización se incluyen en Android.
+La portada inicial de la radio es [Pacífico](assets/pacifico.webp). El [símbolo de Bahía](assets/bahia-logo.svg) une el sol, las olas y el botón de reproducción. El navegador ajusta los colores a la carátula y permite cambiar entre claro y oscuro. La galería web tiene seis opciones. Android comparte las seis portadas y añade personalización del color y del marco. En la web, el botón de señal anuncia la fuente activa. Los controles del historial y las favoritas identifican cada canción.
 
 El enlace de escucha para compartir es https://bahiaradio-online.github.io/envivo/?v=210 y las tres rutas apuntan al [banner de 1200 × 630](assets/bahia-pacifico-210.jpg). El botón de descarga consulta la última versión estable de GitHub Releases.
 

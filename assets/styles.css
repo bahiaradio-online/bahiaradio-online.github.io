@@ -300,6 +300,7 @@ md-filled-tonal-icon-button:active {
 }
 .step {
   position: absolute;
+  bottom: 4%;
   z-index: 2;
   --md-filled-tonal-icon-button-container-color: #05112caa;
   backdrop-filter: blur(14px);
@@ -322,7 +323,7 @@ md-filled-tonal-icon-button:active {
   border-radius: 30px;
   padding: 9px 13px;
   position: absolute;
-  bottom: 4.5%;
+  bottom: calc(4% + 11px);
   display: flex;
   gap: 6px;
 }
@@ -483,12 +484,18 @@ h1.long {
   margin-top: 5px;
 }
 .controls {
-  gap: clamp(8px, 1.6vw, 24px);
+  background: var(--panel);
+  border-radius: 64px;
+  padding: 9px 14px;
+  box-shadow: 0 3px 8px #0c264812, 0 12px 36px -22px #0622475e;
+  gap: clamp(6px, 1.2vw, 18px);
   margin-top: 38px;
   justify-content: space-between;
   max-width: 500px;
 }
 .controls .round {
+  --md-filled-tonal-icon-button-container-color: transparent;
+  --md-filled-tonal-icon-button-unselected-container-color: transparent;
   width: clamp(46px, 4.2vw, 60px);
   height: clamp(46px, 4.2vw, 60px);
 }
@@ -1130,8 +1137,8 @@ dialog .track {
     width: 21px;
   }
   .step {
-    width: 42px;
-    height: 42px;
+    width: 46px;
+    height: 46px;
   }
   #previous-art {
     left: 2.5%;
@@ -1174,7 +1181,8 @@ dialog .track {
   .controls {
     margin: 23px auto 0;
     max-width: none;
-    gap: clamp(5px, 3vw, 20px);
+    gap: clamp(4px, 2vw, 12px);
+    padding: 8px;
   }
   .controls .round {
     height: 44px;
@@ -1186,8 +1194,8 @@ dialog .track {
     width: 23px;
   }
   #play-btn {
-    --md-filled-button-container-height: 76px;
-    height: 76px;
+    --md-filled-button-container-height: 68px;
+    height: 68px;
     max-width: 110px;
   }
   .actions {
@@ -1244,12 +1252,13 @@ dialog .track {
     font-size: 26px;
   }
   .track .round {
-    width: 36px;
+    width: 44px;
   }
 }
 @media (max-width: 350px) {
   .controls {
-    gap: 5px;
+    gap: 2px;
+    padding: 6px 4px;
   }
   .feature {
     padding: 11px;
