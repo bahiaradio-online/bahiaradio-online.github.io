@@ -953,8 +953,10 @@ function setupOpenInAppFallback() {
 
 async function handleShare() {
   const { title, artist } = state.metadata;
-  const song = title !== STATION.name ? `"${title} — ${artist}"` : STATION.name;
-  const text = `Escucha ${song} en vivo por ${STATION.name} — ${STATION.slogan}:`;
+  const song = artist && artist !== STATION.name ? `${title} — ${artist}` : title;
+  const text = title && title !== STATION.name
+    ? `Escucha «${song}» en vivo por ${STATION.name}.`
+    : `Escucha ${STATION.name} en vivo. ${STATION.slogan}.`;
   const url = STATION.smartLiveUrl;
 
   if (navigator.share) {
